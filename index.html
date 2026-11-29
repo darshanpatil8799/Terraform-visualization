@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<link rel="icon" href="data:,"/>
+<title>Terraform Visual — Infrastructure as Code, Step by Step</title>
+<style>
+:root{
+  --tf:#7B42BC; --tf2:#844FBA; --tf-light:#A678E8;
+  --bg:#0E0F1A; --bg2:#14152A; --panel:#191B31; --panel2:#1F2140; --line:#2E3157;
+  --text:#F2F2FA; --muted:#B9BAD6; --faint:#8E90B5;
+  --green:#2FBF71; --red:#F0524F; --amber:#F5A623; --blue:#3B9EFF; --cyan:#2DD4D8;
+  --code-bg:#0B0C18; --gold:#E8B84B;
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+  --radius:14px;
+}
+html[data-theme="light"]{
+  --bg:#F4F4FA; --bg2:#FFFFFF; --panel:#FFFFFF; --panel2:#F0EFF9; --line:#DDD9F0;
+  --text:#1B1B2E; --muted:#4B4B66; --faint:#6E6E8A;
+  --code-bg:#17142B; --shadow:0 10px 24px rgba(60,40,120,.12);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+a{color:var(--tf-light)}
+html[data-theme="light"] a{color:var(--tf)}
+button{font-family:inherit;cursor:pointer;min-height:38px}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 56px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:12px}
+.tf-mark{width:44px;height:44px;border-radius:10px;background:var(--tf);display:grid;place-items:center;color:#fff;font-weight:900;font-size:22px;flex:none}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:0;letter-spacing:-.02em}
+h1 span{color:var(--tf-light)}
+.lede{color:var(--muted);max-width:760px;margin:8px 0 0;font-size:16px}
+.toggle-btn{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:700}
+.workflow-strip{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 12px;margin:18px 0}
+.workflow-strip b{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-right:4px}
+.wf{font-family:ui-monospace,Menlo,monospace;font-size:13.5px;font-weight:700;background:var(--panel2);border:1px solid var(--line);padding:5px 10px;border-radius:999px}
+.wf-arrow{color:var(--faint)}
+/* Visualizer layout */
+.viz{display:grid;grid-template-columns:292px minmax(0,1fr);gap:16px;align-items:start}
+.sidebar{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);min-width:0;max-width:100%}
+.sidebar h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:2px 0 10px}
+.steps{display:flex;flex-direction:column;gap:8px}
+.step-btn{display:flex;gap:10px;text-align:left;width:100%;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:10px 11px;color:var(--text);align-items:flex-start}
+.step-btn .num{width:28px;height:28px;flex:none;border-radius:50%;background:var(--line);display:grid;place-items:center;font-weight:800;font-size:13px}
+.step-btn .st{font-weight:800;font-size:14.5px;line-height:1.25;display:block}
+.step-btn .ss{color:var(--muted);font-size:12.5px;line-height:1.35;display:block;margin-top:2px}
+.step-btn.active{border-color:var(--tf);background:color-mix(in srgb,var(--tf) 16%, var(--panel2))}
+.step-btn.active .num{background:var(--tf);color:#fff}
+.step-btn.done .num{background:var(--green);color:#fff}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.controls button{border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-weight:800;padding:9px 6px;font-size:14px}
+.controls .play{grid-column:1/-1;background:var(--tf);border-color:var(--tf);color:#fff;font-size:15px}
+.controls .play.playing{background:var(--amber);border-color:var(--amber);color:#221a00}
+.legend{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+.legend h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0 0 8px}
+.legend ul{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:13px;color:var(--muted)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:7px}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;min-width:0;max-width:100%}
+.stage-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.stage-head .prog{font-weight:800;font-size:14px}
+.stage-head .prog span{color:var(--tf-light)}
+.progressbar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;flex:1;min-width:120px}
+.progressbar i{display:block;height:100%;background:var(--tf);border-radius:99px;transition:width .4s ease}
+.svg-scroll{overflow-x:auto;background:radial-gradient(circle at 20% 0%, color-mix(in srgb,var(--tf) 10%, transparent), transparent 55%), var(--bg2)}
+.svg-inner{min-width:820px}
+svg{display:block;width:100%;height:auto}
+.layer{transition:opacity .5s ease}
+.layer.hidden{opacity:0;pointer-events:none}
+.layer.fresh{animation:glow 1.1s ease}
+@keyframes glow{0%{filter:drop-shadow(0 0 0 rgba(167,120,232,0))}35%{filter:drop-shadow(0 0 14px rgba(167,120,232,.95))}100%{filter:drop-shadow(0 0 0 rgba(167,120,232,0))}}
+@media (prefers-reduced-motion: reduce){.layer.fresh{animation:none}.progressbar i{transition:none}}
+/* Caption */
+.caption{border-top:1px solid var(--line);padding:16px;display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.cap-box{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.cap-box.full{grid-column:1/-1}
+.cap-box h3{margin:0 0 4px;font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
+.cap-box p{margin:0;font-size:15px}
+.cap-box .tech{font-family:ui-monospace,Menlo,monospace;font-size:13.5px;color:var(--tf-light)}
+html[data-theme="light"] .cap-box .tech{color:var(--tf)}
+/* Sections */
+section.block{margin-top:38px}
+section.block>h2{font-size:clamp(21px,3vw,28px);margin:0 0 6px;letter-spacing:-.01em}
+section.block>.sub{color:var(--muted);margin:0 0 16px;max-width:820px}
+.analogy{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px}
+.analogy div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.analogy b{display:block;font-family:ui-monospace,Menlo,monospace;font-size:13.5px;color:var(--tf-light)}
+html[data-theme="light"] .analogy b{color:var(--tf)}
+.analogy span{color:var(--muted);font-size:14px}
+.cmd-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.cmd-card{text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:14px;color:var(--text)}
+.cmd-card .cnum{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--faint);text-transform:uppercase}
+.cmd-card .cname{font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:16.5px;margin:4px 0 4px;color:var(--tf-light)}
+html[data-theme="light"] .cmd-card .cname{color:var(--tf)}
+.cmd-card p{margin:0;color:var(--muted);font-size:13.5px}
+.cmd-card.active{border-color:var(--tf);background:color-mix(in srgb,var(--tf) 13%, var(--panel))}
+.cmd-detail{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.cmd-detail h3{margin:0 0 2px;font-size:20px}
+.cmd-detail h3 code{color:var(--tf-light);font-size:19px}
+html[data-theme="light"] .cmd-detail h3 code{color:var(--tf)}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+.detail-grid h4{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.detail-grid p,.detail-grid li{font-size:14.5px;color:var(--muted)}
+.detail-grid ul{margin:0;padding-left:18px}
+.detail-grid p{margin:0}
+pre{background:var(--code-bg);color:#E9E6FF;border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.6;margin:0}
+pre .cm{color:#9A93C4} pre .kw{color:#C792EA} pre .st2{color:#A5E8A0} pre .fn{color:#82AAFF}
+.term{background:var(--code-bg);color:#D9F7E3;border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.65;margin:0;white-space:pre}
+.term .dim{color:#8E90B5}.term .ok{color:#2FBF71}.term .warn{color:#F5A623}.term .bad{color:#F0524F}
+.code-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.code-card h3{margin:0 0 4px}
+.code-card p{color:var(--muted);margin:0 0 12px;font-size:14.5px}
+.qa{display:grid;gap:10px}
+.qa details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 16px}
+.qa summary{font-weight:800;padding:12px 0;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.qa details p{color:var(--muted);margin:0 0 14px;font-size:15px}
+.qa code{background:var(--panel2);padding:1px 6px;border-radius:6px;font-size:.92em}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.info-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.info-card h3{margin:0 0 8px}
+.info-card ul{margin:0;padding-left:19px;color:var(--muted);font-size:14.5px;display:grid;gap:6px}
+.info-card p{color:var(--muted);font-size:14.5px}
+.warn-card{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 8%, var(--panel))}
+footer{margin-top:44px;border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:14.5px}
+footer .repos{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+footer .repos a{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px;text-decoration:none;font-weight:700;display:inline-flex;align-items:center;min-height:38px}
+@media (max-width:900px){.cmd-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:860px){
+  .viz{grid-template-columns:minmax(0,1fr)}
+  .sidebar{order:2;overflow:hidden;width:100%}
+  .steps{flex-direction:row;overflow-x:auto;padding-bottom:6px;width:100%;max-width:100%}
+  .step-btn{min-width:196px}
+  .controls{grid-template-columns:repeat(4,1fr)}
+  .controls .play{grid-column:auto}
+  .caption{grid-template-columns:1fr}
+  .detail-grid,.two-col{grid-template-columns:1fr}
+}
+@media (max-width:520px){.cmd-grid{grid-template-columns:1fr}.controls{grid-template-columns:1fr 1fr}.controls .play{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="tf-mark" aria-hidden="true">T</div>
+      <div>
+        <h1>Terraform <span>Visual</span></h1>
+        <p class="lede">Infrastructure as Code, explained like a story. You <strong>write</strong> what you want in code — Terraform works out how to build it, change it, and safely remove it. Press Play and watch the full workflow happen.</p>
+      </div>
+    </div>
+    <button class="toggle-btn" id="themeToggle" type="button" aria-label="Toggle light and dark theme">☀️ Light mode</button>
+  </div>
+
+  <div class="workflow-strip" aria-label="Terraform workflow">
+    <b>Workflow</b>
+    <span class="wf">write code</span><span class="wf-arrow">→</span>
+    <span class="wf">terraform init</span><span class="wf-arrow">→</span>
+    <span class="wf">terraform validate</span><span class="wf-arrow">→</span>
+    <span class="wf">terraform plan</span><span class="wf-arrow">→</span>
+    <span class="wf">terraform apply</span><span class="wf-arrow">→</span>
+    <span class="wf">terraform destroy</span>
+  </div>
+
+  <!-- ============ VISUALIZER ============ -->
+  <div class="viz">
+    <aside class="sidebar" aria-label="Terraform steps">
+      <h2>9 Terraform steps</h2>
+      <div class="steps" id="steps"></div>
+      <div class="controls">
+        <button class="play" id="playBtn" type="button">▶ Auto-play</button>
+        <button id="prevBtn" type="button">← Prev</button>
+        <button id="nextBtn" type="button">Next →</button>
+        <button id="resetBtn" type="button" style="grid-column:1/-1">↺ Reset</button>
+      </div>
+      <div class="legend">
+        <h3>Legend — moving objects</h3>
+        <ul>
+          <li><span class="dot" style="background:var(--tf-light)"></span>Purple packet — your code / a command travelling</li>
+          <li><span class="dot" style="background:var(--blue)"></span>Blue packet — an API call to the cloud</li>
+          <li><span class="dot" style="background:var(--green)"></span>Green packet — a result recorded in the state file</li>
+          <li><span class="dot" style="background:var(--amber)"></span>Amber packet — a change being re-applied</li>
+          <li><span class="dot" style="background:var(--red)"></span>Red packet — resources being destroyed</li>
+        </ul>
+      </div>
+    </aside>
+
+    <div class="stage">
+      <div class="stage-head">
+        <div class="prog">Step <span id="progNum">1</span> of 9</div>
+        <div class="progressbar" aria-hidden="true"><i id="progBar" style="width:11%"></i></div>
+        <div class="mono" style="font-size:12.5px;color:var(--faint)">terraform-visual</div>
+      </div>
+      <div class="svg-scroll"><div class="svg-inner">
+      <svg viewBox="0 0 1100 620" role="img" aria-label="Animated diagram of the Terraform workflow: code files, Terraform CLI, provider, cloud and state file">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8E90B5"/></marker>
+          <marker id="arrP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#A678E8"/></marker>
+        </defs>
+
+        <!-- ===== Persistent stage furniture ===== -->
+        <!-- Developer zone -->
+        <rect x="24" y="24" width="316" height="330" rx="16" fill="none" stroke="#2E3157" stroke-width="1.5" stroke-dasharray="6 5"/>
+        <text x="42" y="52" font-size="13" font-weight="700" fill="#8E90B5" letter-spacing="1">YOU — ON YOUR LAPTOP</text>
+        <!-- Terraform CLI zone -->
+        <rect x="392" y="24" width="316" height="330" rx="16" fill="none" stroke="#7B42BC" stroke-width="1.5" stroke-dasharray="6 5"/>
+        <text x="410" y="52" font-size="13" font-weight="700" fill="#A678E8" letter-spacing="1">TERRAFORM CLI</text>
+        <!-- Cloud zone -->
+        <rect x="760" y="24" width="316" height="330" rx="16" fill="none" stroke="#2E3157" stroke-width="1.5" stroke-dasharray="6 5"/>
+        <text x="778" y="52" font-size="13" font-weight="700" fill="#8E90B5" letter-spacing="1">CLOUD — VIA PROVIDER (AWS)</text>
+        <!-- Bottom band: state + outputs -->
+        <rect x="24" y="386" width="1052" height="210" rx="16" fill="none" stroke="#2E3157" stroke-width="1.5" stroke-dasharray="6 5"/>
+        <text x="42" y="414" font-size="13" font-weight="700" fill="#8E90B5" letter-spacing="1">TERRAFORM'S MEMORY &amp; RESULTS</text>
+
+        <!-- CLI core (always visible from step 1) -->
+        <g>
+          <rect x="472" y="120" width="156" height="86" rx="14" fill="#7B42BC"/>
+          <text x="550" y="158" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">Terraform</text>
+          <text x="550" y="182" text-anchor="middle" font-size="12.5" fill="#E4D8FF">the builder · CLI tool</text>
+        </g>
+        <g>
+          <rect x="452" y="238" width="196" height="76" rx="10" fill="#0B0C18" stroke="#2E3157"/>
+          <text x="466" y="262" font-size="12.5" fill="#2FBF71" font-family="monospace">$ terraform _</text>
+          <text x="466" y="284" font-size="11.5" fill="#8E90B5" font-family="monospace">waiting for a command…</text>
+          <text x="466" y="302" font-size="11.5" fill="#8E90B5" font-family="monospace">working directory: ~/my-project</text>
+        </g>
+
+        <!-- ===== STEP 1 : Write the code ===== -->
+        <g class="layer" data-step="1">
+          <rect x="44" y="66" width="276" height="212" rx="12" fill="#0B0C18" stroke="#3A3D66"/>
+          <rect x="44" y="66" width="276" height="30" rx="12" fill="#1F2140"/>
+          <circle cx="62" cy="81" r="5" fill="#F0524F"/><circle cx="80" cy="81" r="5" fill="#F5A623"/><circle cx="98" cy="81" r="5" fill="#2FBF71"/>
+          <text x="182" y="86" text-anchor="middle" font-size="12.5" fill="#B9BAD6" font-family="monospace">main.tf</text>
+          <text x="58" y="122" font-size="12.5" font-family="monospace" fill="#C792EA">provider</text>
+          <text x="128" y="122" font-size="12.5" font-family="monospace" fill="#A5E8A0">"aws"</text>
+          <text x="176" y="122" font-size="12.5" font-family="monospace" fill="#E9E6FF">{ region = "us-east-1" }</text>
+          <text x="58" y="146" font-size="12.5" font-family="monospace" fill="#C792EA">resource</text>
+          <text x="128" y="146" font-size="12.5" font-family="monospace" fill="#A5E8A0">"aws_vpc" "main"</text>
+          <text x="58" y="168" font-size="12.5" font-family="monospace" fill="#E9E6FF">{ cidr_block = "10.0.0.0/16" }</text>
+          <text x="58" y="192" font-size="12.5" font-family="monospace" fill="#C792EA">resource</text>
+          <text x="128" y="192" font-size="12.5" font-family="monospace" fill="#A5E8A0">"aws_s3_bucket" "data"</text>
+          <text x="58" y="214" font-size="12.5" font-family="monospace" fill="#E9E6FF">{ bucket = "ravi-shop-data" }</text>
+          <text x="58" y="244" font-size="11.5" fill="#8E90B5">You describe WHAT you want.</text>
+          <text x="58" y="262" font-size="11.5" fill="#8E90B5">Terraform decides HOW to build it.</text>
+          <rect x="44" y="290" width="84" height="46" rx="8" fill="#1F2140" stroke="#3A3D66"/>
+          <text x="86" y="310" text-anchor="middle" font-size="11.5" font-family="monospace" fill="#E9E6FF">main.tf</text>
+          <text x="86" y="327" text-anchor="middle" font-size="10.5" fill="#8E90B5">resources</text>
+          <rect x="140" y="290" width="84" height="46" rx="8" fill="#1F2140" stroke="#3A3D66"/>
+          <text x="182" y="310" text-anchor="middle" font-size="11.5" font-family="monospace" fill="#E9E6FF">variables.tf</text>
+          <text x="182" y="327" text-anchor="middle" font-size="10.5" fill="#8E90B5">inputs</text>
+          <rect x="236" y="290" width="84" height="46" rx="8" fill="#1F2140" stroke="#3A3D66"/>
+          <text x="278" y="310" text-anchor="middle" font-size="11.5" font-family="monospace" fill="#E9E6FF">outputs.tf</text>
+          <text x="278" y="327" text-anchor="middle" font-size="10.5" fill="#8E90B5">results</text>
+          <path id="p1" d="M322,180 L468,163" fill="none" stroke="#A678E8" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#arrP)"/>
+          <circle r="8" fill="#A678E8"><animateMotion dur="2.4s" repeatCount="indefinite"><mpath href="#p1"/></animateMotion></circle>
+          <text x="395" y="150" text-anchor="middle" font-size="11.5" fill="#A678E8" font-weight="700">blueprint travels →</text>
+        </g>
+
+        <!-- ===== STEP 2 : init ===== -->
+        <g class="layer" data-step="2">
+          <rect x="786" y="66" width="264" height="58" rx="10" fill="#1F2140" stroke="#3A3D66"/>
+          <text x="918" y="90" text-anchor="middle" font-size="13.5" font-weight="700" fill="#E9E6FF">Terraform Registry</text>
+          <text x="918" y="110" text-anchor="middle" font-size="11.5" fill="#8E90B5">where providers &amp; modules live</text>
+          <path id="p2" d="M786,120 C700,150 680,140 632,140" fill="none" stroke="#A678E8" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#arrP)"/>
+          <circle r="8" fill="#A678E8"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#p2"/></animateMotion></circle>
+          <rect x="410" y="66" width="128" height="40" rx="8" fill="#0B0C18" stroke="#2FBF71"/>
+          <text x="474" y="91" text-anchor="middle" font-size="12" font-family="monospace" fill="#2FBF71">$ terraform init</text>
+          <rect x="786" y="140" width="264" height="86" rx="10" fill="#14152A" stroke="#3A3D66"/>
+          <text x="802" y="164" font-size="12.5" font-family="monospace" fill="#E9E6FF">📦 .terraform/</text>
+          <text x="802" y="186" font-size="11.5" fill="#8E90B5">downloaded AWS provider plugin</text>
+          <text x="802" y="208" font-size="12.5" font-family="monospace" fill="#E9E6FF">🔒 .terraform.lock.hcl</text>
+          <text x="802" y="224" font-size="11.5" fill="#8E90B5" transform="translate(0,-6)"></text>
+          <text x="802" y="218" font-size="11.5" fill="#8E90B5">exact provider versions, locked</text>
+          <text x="918" y="252" text-anchor="middle" font-size="11.5" fill="#2FBF71" font-weight="700">✓ Terraform has been successfully initialized!</text>
+        </g>
+
+        <!-- ===== STEP 3 : validate ===== -->
+        <g class="layer" data-step="3">
+          <rect x="44" y="66" width="0" height="0" fill="none"/>
+          <g transform="translate(410,66)">
+            <rect x="152" y="0" width="128" height="40" rx="8" fill="#0B0C18" stroke="#2FBF71"/>
+            <text x="216" y="25" text-anchor="middle" font-size="11.5" font-family="monospace" fill="#2FBF71">$ terraform validate</text>
+          </g>
+          <circle cx="550" cy="86" r="0" fill="none"/>
+          <g>
+            <circle cx="876" cy="300" r="17" fill="#2FBF71"/>
+            <text x="876" y="307" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">✓</text>
+            <text x="904" y="296" font-size="13" font-weight="700" fill="#2FBF71">Success! The configuration</text>
+            <text x="904" y="314" font-size="13" font-weight="700" fill="#2FBF71">is valid.</text>
+          </g>
+          <g>
+            <rect x="786" y="238" width="264" height="0" fill="none"/>
+            <circle cx="802" cy="262" r="10" fill="#F0524F"/>
+            <text x="802" y="268" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">✕</text>
+            <text x="820" y="258" font-size="11.5" fill="#F0524F" font-family="monospace">cidr_blok = typo…</text>
+            <text x="820" y="274" font-size="11" fill="#8E90B5">caught here — before AWS is touched</text>
+          </g>
+          <text x="182" y="352" text-anchor="middle" font-size="0" fill="none"></text>
+          <rect x="560" y="66" width="0" height="0" fill="none"/>
+          <text x="550" y="352" text-anchor="middle" font-size="11.5" fill="#8E90B5">No cloud calls. No cost. Just a spell-check of the code.</text>
+        </g>
+
+        <!-- ===== STEP 4 : plan ===== -->
+        <g class="layer" data-step="4">
+          <rect x="692" y="66" width="128" height="40" rx="8" fill="#0B0C18" stroke="#3B9EFF"/>
+          <text x="756" y="91" text-anchor="middle" font-size="12" font-family="monospace" fill="#3B9EFF">$ terraform plan</text>
+          <rect x="786" y="120" width="264" height="104" rx="12" fill="#14152A" stroke="#3B9EFF" stroke-width="1.5"/>
+          <text x="802" y="146" font-size="13" font-weight="800" fill="#E9E6FF">PLAN — preview only</text>
+          <text x="802" y="170" font-size="13" font-family="monospace" fill="#2FBF71">+ 3 to add</text>
+          <text x="802" y="192" font-size="13" font-family="monospace" fill="#F5A623">~ 0 to change</text>
+          <text x="802" y="214" font-size="13" font-family="monospace" fill="#F0524F">− 0 to destroy</text>
+          <path id="p4" d="M340,300 C400,340 480,330 540,320" fill="none" stroke="#3B9EFF" stroke-width="2" stroke-dasharray="5 5"/>
+          <text x="182" y="352" text-anchor="middle" font-size="11.5" fill="#3B9EFF" font-weight="700">reads code + state, compares with the real cloud</text>
+          <text x="918" y="252" text-anchor="middle" font-size="11.5" fill="#8E90B5">Nothing is built yet — this is the preview model.</text>
+        </g>
+
+        <!-- ===== STEP 5 : apply ===== -->
+        <g class="layer" data-step="5">
+          <rect x="410" y="316" width="280" height="30" rx="8" fill="#0B0C18" stroke="#F5A623"/>
+          <text x="422" y="336" font-size="11.5" font-family="monospace" fill="#F5A623">Do you want to perform these actions? → yes</text>
+          <path id="p5" d="M632,163 L756,163" fill="none" stroke="#3B9EFF" stroke-width="2.5" marker-end="url(#arr)"/>
+          <circle r="8" fill="#3B9EFF"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#p5"/></animateMotion></circle>
+          <text x="694" y="148" text-anchor="middle" font-size="11.5" fill="#3B9EFF" font-weight="700">AWS API calls</text>
+          <!-- created resources (small examples only) -->
+          <g id="res-vpc">
+            <rect x="786" y="120" width="118" height="66" rx="10" fill="#1F2140" stroke="#2FBF71" stroke-width="1.5"/>
+            <text x="845" y="146" text-anchor="middle" font-size="12.5" font-weight="800" fill="#E9E6FF">VPC</text>
+            <text x="845" y="166" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#8E90B5">10.0.0.0/16</text>
+          </g>
+          <g id="res-s3">
+            <rect x="916" y="120" width="118" height="66" rx="10" fill="#1F2140" stroke="#2FBF71" stroke-width="1.5"/>
+            <text x="975" y="146" text-anchor="middle" font-size="12.5" font-weight="800" fill="#E9E6FF">S3 Bucket</text>
+            <text x="975" y="166" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#8E90B5">ravi-shop-data</text>
+          </g>
+          <g id="res-subnet">
+            <rect x="786" y="196" width="118" height="52" rx="10" fill="#1F2140" stroke="#2FBF71" stroke-width="1.5"/>
+            <text x="845" y="218" text-anchor="middle" font-size="12" font-weight="800" fill="#E9E6FF">Subnet</text>
+            <text x="845" y="236" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#8E90B5">10.0.1.0/24</text>
+          </g>
+          <text x="975" y="222" text-anchor="middle" font-size="12" fill="#2FBF71" font-weight="700">Apply complete!</text>
+          <text x="975" y="240" text-anchor="middle" font-size="11" fill="#8E90B5">Resources: 3 added</text>
+        </g>
+
+        <!-- ===== STEP 6 : State file ===== -->
+        <g class="layer" data-step="6">
+          <rect x="44" y="428" width="470" height="150" rx="12" fill="#0B0C18" stroke="#2FBF71" stroke-width="1.5"/>
+          <text x="60" y="456" font-size="13.5" font-weight="800" font-family="monospace" fill="#2FBF71">terraform.tfstate — the register</text>
+          <text x="60" y="482" font-size="12" font-family="monospace" fill="#E9E6FF">"aws_vpc.main"        id = "vpc-0a1b2c…"</text>
+          <text x="60" y="506" font-size="12" font-family="monospace" fill="#E9E6FF">"aws_subnet.web"    id = "subnet-09f3…"</text>
+          <text x="60" y="530" font-size="12" font-family="monospace" fill="#E9E6FF">"aws_s3_bucket.data" id = "ravi-shop-data"</text>
+          <text x="60" y="556" font-size="11.5" fill="#8E90B5">Every real ID + attribute Terraform created, written down.</text>
+          <path id="p6" d="M845,360 C760,420 640,450 522,470" fill="none" stroke="#2FBF71" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#arr)"/>
+          <circle r="8" fill="#2FBF71"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#p6"/></animateMotion></circle>
+          <text x="700" y="398" text-anchor="middle" font-size="11.5" fill="#2FBF71" font-weight="700">results recorded ↓</text>
+        </g>
+
+        <!-- ===== STEP 7 : Change & re-apply ===== -->
+        <g class="layer" data-step="7">
+          <rect x="44" y="66" width="276" height="0" fill="none"/>
+          <g>
+            <rect x="140" y="120" width="196" height="58" rx="10" fill="#2A2118" stroke="#F5A623" stroke-width="1.5"/>
+            <text x="152" y="144" font-size="12" font-family="monospace" fill="#F5A623">tags = { Env = "prod" }</text>
+            <text x="152" y="164" font-size="11" fill="#8E90B5">✎ one line edited in main.tf</text>
+          </g>
+          <rect x="786" y="262" width="264" height="62" rx="10" fill="#14152A" stroke="#F5A623" stroke-width="1.5"/>
+          <text x="802" y="286" font-size="12.5" font-weight="800" fill="#E9E6FF">RE-PLAN</text>
+          <text x="802" y="308" font-size="12.5" font-family="monospace" fill="#F5A623">~ 1 to change · 0 to add · 0 to destroy</text>
+          <path id="p7" d="M632,190 C700,230 740,260 790,282" fill="none" stroke="#F5A623" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#arr)"/>
+          <circle r="8" fill="#F5A623"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#p7"/></animateMotion></circle>
+          <text x="918" y="346" text-anchor="middle" font-size="11.5" fill="#8E90B5">Untouched resources are left exactly as they are.</text>
+        </g>
+
+        <!-- ===== STEP 8 : Variables, outputs, modules ===== -->
+        <g class="layer" data-step="8">
+          <rect x="540" y="428" width="250" height="150" rx="12" fill="#14152A" stroke="#3A3D66"/>
+          <text x="556" y="456" font-size="13" font-weight="800" fill="#E9E6FF">OUTPUTS — answers</text>
+          <text x="556" y="482" font-size="12" font-family="monospace" fill="#2DD4D8">vpc_id = "vpc-0a1b2c…"</text>
+          <text x="556" y="506" font-size="12" font-family="monospace" fill="#2DD4D8">bucket_name = "ravi-shop-data"</text>
+          <text x="556" y="534" font-size="11.5" fill="#8E90B5">Shown after apply; other tools</text>
+          <text x="556" y="552" font-size="11.5" fill="#8E90B5">and modules can read them.</text>
+          <rect x="806" y="428" width="250" height="150" rx="12" fill="#14152A" stroke="#3A3D66"/>
+          <text x="822" y="456" font-size="13" font-weight="800" fill="#E9E6FF">MODULES — reusable packs</text>
+          <text x="822" y="482" font-size="12" font-family="monospace" fill="#E9E6FF">module "network" { … }</text>
+          <text x="822" y="506" font-size="11.5" fill="#8E90B5">Write once, reuse in every</text>
+          <text x="822" y="524" font-size="11.5" fill="#8E90B5">project. Variables feed values in:</text>
+          <text x="822" y="548" font-size="12" font-family="monospace" fill="#2DD4D8">var.region · var.env · var.cidr</text>
+          <text x="279" y="470" text-anchor="middle" font-size="11.5" fill="#2DD4D8" font-weight="700">↑ state (step 6) feeds these results</text>
+        </g>
+
+        <!-- ===== STEP 9 : destroy ===== -->
+        <g class="layer" data-step="9">
+          <rect x="410" y="66" width="150" height="40" rx="8" fill="#0B0C18" stroke="#F0524F"/>
+          <text x="485" y="91" text-anchor="middle" font-size="12" font-family="monospace" fill="#F0524F">$ terraform destroy</text>
+          <g opacity="0.45">
+            <rect x="786" y="120" width="248" height="128" rx="12" fill="none" stroke="#F0524F" stroke-width="1.5" stroke-dasharray="6 5"/>
+            <text x="910" y="160" text-anchor="middle" font-size="13" fill="#F0524F" font-weight="700">✕ resources removed</text>
+            <text x="910" y="184" text-anchor="middle" font-size="11.5" fill="#8E90B5">in safe reverse order:</text>
+            <text x="910" y="206" text-anchor="middle" font-size="11.5" font-family="monospace" fill="#8E90B5">bucket → subnet → VPC</text>
+            <text x="910" y="230" text-anchor="middle" font-size="12" fill="#2FBF71" font-weight="700">Destroy complete! Resources: 3 destroyed.</text>
+          </g>
+          <path id="p9" d="M756,163 L632,163" fill="none" stroke="#F0524F" stroke-width="2" stroke-dasharray="5 5"/>
+          <circle r="8" fill="#F0524F"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#p9"/></animateMotion></circle>
+          <rect x="44" y="428" width="470" height="0" fill="none"/>
+          <g>
+            <rect x="540" y="470" width="516" height="108" rx="12" fill="#2A2118" stroke="#F5A623" stroke-width="1.5"/>
+            <text x="556" y="498" font-size="13" font-weight="800" fill="#F5A623">⚠ SAFE CLEANUP RULES</text>
+            <text x="556" y="524" font-size="12.5" fill="#E9E6FF">1. Always preview first:  terraform plan -destroy</text>
+            <text x="556" y="548" font-size="12.5" fill="#E9E6FF">2. Never delete terraform.tfstate by hand — Terraform would forget everything.</text>
+          </g>
+          <text x="279" y="540" text-anchor="middle" font-size="12" fill="#8E90B5">State file empties as each</text>
+          <text x="279" y="560" text-anchor="middle" font-size="12" fill="#8E90B5">resource is removed.</text>
+        </g>
+      </svg>
+      </div></div>
+
+      <div class="caption" aria-live="polite">
+        <div class="cap-box full"><h3>Step title</h3><p><strong id="capTitle">—</strong></p></div>
+        <div class="cap-box"><h3>In plain words</h3><p id="capPlain">—</p></div>
+        <div class="cap-box"><h3>Technical name</h3><p class="tech" id="capTech">—</p></div>
+        <div class="cap-box full"><h3>👀 Watch the picture</h3><p id="capWatch">—</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ANALOGIES ============ -->
+  <section class="block">
+    <h2>Terraform words, in plain language</h2>
+    <p class="sub">Terraform is a builder who only works from written instructions. Every technical word maps to one simple idea:</p>
+    <div class="analogy">
+      <div><b>.tf files</b><span>= the blueprint — everything you want, written down as code</span></div>
+      <div><b>terraform init</b><span>= hiring the builder and buying the materials</span></div>
+      <div><b>terraform validate</b><span>= proofreading the blueprint for mistakes</span></div>
+      <div><b>terraform plan</b><span>= a preview model — “here is exactly what will change”</span></div>
+      <div><b>terraform apply</b><span>= building it for real, after you say “yes”</span></div>
+      <div><b>terraform destroy</b><span>= demolishing safely, in the right order, and cleaning up</span></div>
+      <div><b>terraform.tfstate</b><span>= the register — a record book of everything built, with real IDs</span></div>
+      <div><b>Provider (AWS)</b><span>= the land and city where you build — the cloud Terraform talks to</span></div>
+      <div><b>Resource</b><span>= one thing being built — one bucket, one network, one server</span></div>
+      <div><b>Variable</b><span>= a blank you fill in — region, name, size — without rewriting the code</span></div>
+      <div><b>Output</b><span>= the answers handed back after building — IDs and addresses</span></div>
+      <div><b>Module</b><span>= a reusable pack of blueprints — write once, use in every project</span></div>
+    </div>
+  </section>
+
+  <!-- ============ LEARNING GUIDE ============ -->
+  <section class="block" id="guide">
+    <h2>Terraform learning guide — the 5 commands</h2>
+    <p class="sub">Click a command to open its full guide: what it does, when to use it, real terminal output, a practical example, common errors with fixes, and safe practices.</p>
+    <div class="cmd-grid" id="cmdGrid"></div>
+    <div class="cmd-detail" id="cmdDetail"></div>
+  </section>
+
+  <!-- ============ CODE EXAMPLE ============ -->
+  <section class="block">
+    <h2>A real, minimal Terraform example</h2>
+    <p class="sub">One small learning example — a provider, one network and one storage bucket. This is the kind of code the visual above is working from. It is an example to learn from, not a full production setup.</p>
+    <div class="code-card">
+      <h3><code>main.tf</code></h3>
+      <p>Save this in a folder, then run the workflow: <code>terraform init → validate → plan → apply</code>.</p>
+<pre><span class="cm"># 1) Tell Terraform which cloud to talk to</span>
+<span class="kw">terraform</span> {
+  required_providers {
+    aws = { source = <span class="st2">"hashicorp/aws"</span>, version = <span class="st2">"~&gt; 5.0"</span> }
+  }
+}
+<span class="kw">provider</span> <span class="st2">"aws"</span> { region = var.region }
+
+<span class="kw">variable</span> <span class="st2">"region"</span> { default = <span class="st2">"us-east-1"</span> }
+
+<span class="cm"># 2) One network (a small example of a resource)</span>
+<span class="kw">resource</span> <span class="st2">"aws_vpc"</span> <span class="st2">"main"</span> {
+  cidr_block = <span class="st2">"10.0.0.0/16"</span>
+  tags = { Name = <span class="st2">"learning-vpc"</span> }
+}
+<span class="kw">resource</span> <span class="st2">"aws_subnet"</span> <span class="st2">"web"</span> {
+  vpc_id     = aws_vpc.main.id
+  cidr_block = <span class="st2">"10.0.1.0/24"</span>
+}
+
+<span class="cm"># 3) One storage bucket</span>
+<span class="kw">resource</span> <span class="st2">"aws_s3_bucket"</span> <span class="st2">"data"</span> {
+  bucket = <span class="st2">"ravi-shop-data-example"</span>
+}
+
+<span class="cm"># 4) Hand the important IDs back as outputs</span>
+<span class="kw">output</span> <span class="st2">"vpc_id"</span>    { value = aws_vpc.main.id }
+<span class="kw">output</span> <span class="st2">"bucket_name"</span> { value = aws_s3_bucket.data.bucket }</pre>
+    </div>
+  </section>
+
+  <!-- ============ INTERVIEW Q&A ============ -->
+  <section class="block">
+    <h2>Interview questions &amp; answers — Terraform</h2>
+    <p class="sub">The questions beginners are actually asked. Tap a question to reveal a short, honest answer.</p>
+    <div class="qa" id="qa"></div>
+  </section>
+
+  <!-- ============ RUN / DEPLOY / SAFETY ============ -->
+  <section class="block">
+    <h2>Run it locally &amp; stay safe</h2>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>▶ Run Terraform locally</h3>
+        <ul>
+          <li>Install Terraform from <span class="mono">developer.hashicorp.com/terraform</span>, then check: <code>terraform version</code></li>
+          <li>Create a project folder, add a <code>main.tf</code>, and configure your cloud credentials (for AWS: <code>aws configure</code>).</li>
+          <li>Run in order: <code>terraform init</code> → <code>terraform validate</code> → <code>terraform plan</code> → <code>terraform apply</code>.</li>
+          <li>When practising, always finish with <code>terraform destroy</code> so no test resources keep billing you.</li>
+        </ul>
+        <h3 style="margin-top:16px">🌐 Put this page on GitHub Pages</h3>
+        <ul>
+          <li>Create a repo named <code>terraform-visual</code> and add this <code>index.html</code> at the root.</li>
+          <li>Push to GitHub, then open <em>Settings → Pages → Deploy from branch → main / root</em>.</li>
+          <li>Your page goes live at <code>https://&lt;username&gt;.github.io/terraform-visual/</code> — no build step needed.</li>
+        </ul>
+      </div>
+      <div class="info-card warn-card">
+        <h3>🛡 Safe creation &amp; cleanup practices</h3>
+        <ul>
+          <li><strong>Always plan before apply.</strong> Read the plan — surprises belong in the preview, not in the cloud bill.</li>
+          <li><strong>Never edit or delete <code>terraform.tfstate</code> by hand.</strong> It is Terraform's only memory of what it manages.</li>
+          <li><strong>Use remote state for teams</strong> (e.g. an S3 backend with locking) so two people never apply at once.</li>
+          <li><strong>Commit the lock file</strong> (<code>.terraform.lock.hcl</code>) to Git; keep credentials and <code>*.tfvars</code> secrets out of Git.</li>
+          <li><strong>Destroy test projects the same day.</strong> Run <code>terraform plan -destroy</code> first, read it, then <code>terraform destroy</code>.</li>
+          <li><strong>Start small:</strong> one resource, one apply, one destroy — then grow. That loop is the whole skill.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Built by <strong>Darshan Patil</strong> · <a href="https://github.com/darshanpatil8799" target="_blank" rel="noopener">github.com/darshanpatil8799</a> — a beginner-friendly visual guide to Terraform and Infrastructure as Code.</p>
+    <p>See the workflow used for real in Darshan's Terraform projects:</p>
+    <div class="repos">
+      <a href="https://github.com/darshanpatil8799/Terrafrom-s3-project" target="_blank" rel="noopener">Terraform S3 Project ↗</a>
+      <a href="https://github.com/darshanpatil8799/Three-Tier-Application-Project-Terraform" target="_blank" rel="noopener">Three-Tier Application — Terraform ↗</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+var STEPS=[
+ {title:"Write the Code",sub:"Describe what you want in .tf files",plain:"You write a shopping list for the cloud: “I want one network and one storage bucket, in this region.” You never click around in a console — the code IS the instruction.",tech:"HCL · main.tf · variables.tf · outputs.tf · provider \"aws\" { region = \"us-east-1\" }",watch:"The code editor on the left. Watch the purple blueprint packet travel from your files into Terraform — everything starts as text."},
+ {title:"terraform init",sub:"Download providers, prepare the project",plain:"Before any work, Terraform sets up its toolbox: it downloads the AWS “translator” (the provider plugin) and any reusable packs (modules) your code mentions.",tech:"terraform init · creates .terraform/ + .terraform.lock.hcl",watch:"The packet flying in from the Terraform Registry, and the .terraform folder and lock file appearing on the right."},
+ {title:"terraform validate",sub:"Check the code for mistakes — no cloud calls",plain:"A proofread. Terraform checks spelling, brackets and logic in your code — without talking to AWS at all, so it is instant and free.",tech:"terraform validate → “Success! The configuration is valid.”",watch:"The big green tick for valid code — and the small red cross showing a typo (cidr_blok) being caught early."},
+ {title:"terraform plan",sub:"Preview exactly what will change",plain:"Terraform compares three things — your code, its register (state), and what really exists in the cloud — then shows a preview. Nothing is built yet.",tech:"terraform plan → “Plan: 3 to add, 0 to change, 0 to destroy.”",watch:"The PLAN card on the right. This preview is the safety net of the whole workflow — always read it."},
+ {title:"terraform apply",sub:"Build it for real, after you say yes",plain:"You read the plan, type “yes”, and Terraform calls the cloud's API to create everything in the right order — things that depend on other things are built after them.",tech:"terraform apply → prompt “Enter a value: yes” → AWS API calls",watch:"The blue API packet crossing to the cloud, and the example resources (a VPC and an S3 bucket) appearing as “created”."},
+ {title:"The State File",sub:"Terraform's register of everything it built",plain:"After building, Terraform writes down every real ID it created in one file — its register. Next time, this file is how it knows what already exists and what it owns.",tech:"terraform.tfstate · resource addresses → real cloud IDs + attributes",watch:"The green packet flowing down into the register, and the three recorded entries with their real IDs."},
+ {title:"Change & Re-apply",sub:"Edit the code — Terraform changes only the difference",plain:"Need a change? Edit one line of code and run plan + apply again. Terraform works out the smallest possible change — everything else is left untouched.",tech:"edit → terraform plan (“1 to change”) → terraform apply",watch:"The single amber edited line, the re-plan showing only “1 to change”, and the amber packet updating just that resource."},
+ {title:"Variables, Outputs & Modules",sub:"Reusable inputs, useful answers, packaged code",plain:"Variables let you reuse the same code with different values. Outputs hand back the important results. Modules package code so a whole setup becomes one reusable block.",tech:"variable / var.region · output \"vpc_id\" · module \"network\" { source = … }",watch:"The OUTPUTS panel (answers after apply) and the MODULES panel — with variables feeding values in at the bottom."},
+ {title:"terraform destroy",sub:"Remove everything, safely, in reverse order",plain:"Finished? One command removes everything Terraform created — in the safe reverse order, so nothing is left half-standing — and empties the register.",tech:"terraform plan -destroy → terraform destroy → “Destroy complete!”",watch:"The resources fading inside the red dashed box, the removal order, and the two safety rules in the amber panel."}
+];
+
+var current=1, playing=false, timer=null, freshStep=1;
+var stepsEl=document.getElementById('steps');
+STEPS.forEach(function(s,i){
+  var b=document.createElement('button'); b.type='button'; b.className='step-btn'; b.id='stepbtn-'+(i+1);
+  b.innerHTML='<span class="num">'+(i+1)+'</span><span><span class="st">'+s.title+'</span><span class="ss">'+s.sub+'</span></span>';
+  b.addEventListener('click',function(){ stopPlay(); goTo(i+1); });
+  stepsEl.appendChild(b);
+});
+function render(){
+  var layers=document.querySelectorAll('.layer');
+  layers.forEach(function(l){
+    var n=parseInt(l.getAttribute('data-step'),10);
+    l.classList.toggle('hidden', n>current);
+    l.classList.toggle('fresh', n===freshStep);
+  });
+  STEPS.forEach(function(s,i){
+    var b=document.getElementById('stepbtn-'+(i+1));
+    b.classList.toggle('active', i+1===current);
+    b.classList.toggle('done', i+1<current);
+  });
+  var s=STEPS[current-1];
+  document.getElementById('capTitle').textContent='Step '+current+': '+s.title;
+  document.getElementById('capPlain').textContent=s.plain;
+  document.getElementById('capTech').textContent=s.tech;
+  document.getElementById('capWatch').textContent=s.watch;
+  document.getElementById('progNum').textContent=current;
+  document.getElementById('progBar').style.width=Math.round(current/9*100)+'%';
+  document.getElementById('prevBtn').disabled=(current===1);
+  document.getElementById('nextBtn').disabled=(current===9);
+}
+function goTo(n){ current=Math.max(1,Math.min(9,n)); freshStep=current; render(); }
+function stopPlay(){ playing=false; if(timer){clearInterval(timer); timer=null;} var pb=document.getElementById('playBtn'); pb.textContent='▶ Auto-play'; pb.classList.remove('playing'); }
+document.getElementById('playBtn').addEventListener('click',function(){
+  if(playing){ stopPlay(); return; }
+  if(current===9) goTo(1);
+  playing=true; this.textContent='⏸ Pause (auto-playing…)'; this.classList.add('playing');
+  timer=setInterval(function(){ if(current>=9){ stopPlay(); return; } goTo(current+1); },5000);
+});
+document.getElementById('prevBtn').addEventListener('click',function(){ stopPlay(); goTo(current-1); });
+document.getElementById('nextBtn').addEventListener('click',function(){ stopPlay(); goTo(current+1); });
+document.getElementById('resetBtn').addEventListener('click',function(){ stopPlay(); goTo(1); });
+document.addEventListener('keydown',function(e){ if(e.key==='ArrowRight'){stopPlay();goTo(current+1);} if(e.key==='ArrowLeft'){stopPlay();goTo(current-1);} });
+render();
+
+/* Theme toggle */
+var tt=document.getElementById('themeToggle');
+tt.addEventListener('click',function(){
+  var h=document.documentElement;
+  var light=h.getAttribute('data-theme')==='light';
+  h.setAttribute('data-theme', light?'dark':'light');
+  tt.textContent= light?'☀️ Light mode':'🌙 Dark mode';
+});
+
+/* ===== Command guide ===== */
+var COMMANDS=[
+ {name:'terraform init', tag:'Set up the project', what:'Downloads the providers and modules your code needs, creates the .terraform working folder, writes the dependency lock file, and sets up the state backend if you configured one.', why:'Run it first in every new project, after cloning a repo, and again whenever you add a provider or module. Nothing else works until init has run.', term:'<span class="dim">$ terraform init</span>\nInitializing the backend...\nInitializing provider plugins...\n- Finding hashicorp/aws versions matching "~> 5.0"...\n- Installing hashicorp/aws v5.x...\n<span class="ok">Terraform has been successfully initialized!</span>', example:'You clone a teammate\'s project and type terraform plan — it errors because the AWS provider is not downloaded yet. terraform init fixes it in seconds.', errors:[['Backend / provider not installed','You skipped init, or added a new provider. Fix: run terraform init (use -upgrade to move to newer allowed versions).'],['Lock file version mismatch','A teammate used a different provider version. Fix: terraform init -upgrade, then commit the updated .terraform.lock.hcl.'],['Network / registry unreachable','Providers download from the internet. Fix: check connection / proxy, then re-run init.']], safe:'Commit .terraform.lock.hcl to Git so everyone uses identical provider versions. Never commit credentials.'},
+ {name:'terraform validate', tag:'Proofread the code', what:'Checks your configuration for syntax errors, typos, missing arguments and invalid references — purely locally. It makes no cloud calls and reads no state.', why:'Run it after every edit, and in CI pipelines before plan. It catches the cheap mistakes instantly and for free.', term:'<span class="dim">$ terraform validate</span>\n<span class="ok">Success! The configuration is valid.</span>\n\n<span class="dim"># with a typo (cidr_blok):</span>\n<span class="bad">Error: Unsupported argument</span>\n  on main.tf line 12, in resource "aws_vpc" "main":\n  An argument named "cidr_blok" is not expected here.', example:'You rename a variable in variables.tf but forget one usage. validate points at the exact file and line before you waste a plan cycle.', errors:[['Unsupported argument','Usually a typo in an argument name. Fix: correct the spelling — the error message names the line.'],['Reference to undeclared resource / variable','You used something that does not exist. Fix: declare it, or fix the reference name.'],['Invalid block definition','A missing } or misplaced block. Fix: run terraform fmt to surface formatting problems, then re-validate.']], safe:'Validate is read-only and free — run it as often as you like. Add terraform fmt -check alongside it in CI.'},
+ {name:'terraform plan', tag:'Preview every change', what:'Refreshes state from the real cloud, compares it with your code, and prints exactly what would be added, changed or destroyed. It changes nothing.', why:'Run it before every apply, and in pull requests so reviewers can see the effect of a change before it happens.', term:'<span class="dim">$ terraform plan</span>\naws_vpc.main will be created\naws_subnet.web will be created\naws_s3_bucket.data will be created\n\n<span class="ok">Plan: 3 to add, 0 to change, 0 to destroy.</span>\n\nChanges to Outputs:\n  + vpc_id = (known after apply)', example:'Before changing a production tag, you run plan and see only "~ 1 to change" — proof the change is as small as you intended.', errors:[['Error acquiring the state lock','Someone else is applying, or a crashed run left a lock. Fix: wait, or — only if you are sure no one is applying — terraform force-unlock <ID>.'],['Drift: plan shows changes you did not make','Someone edited the resource in the console. Fix: either accept the new reality in code, or let apply revert it — decide deliberately.'],['Credential / permission errors','Terraform cannot read the cloud. Fix: check aws configure / your IAM permissions.']], safe:'Save important plans with terraform plan -out=tfplan and apply that exact file, so what you reviewed is what runs.'},
+ {name:'terraform apply', tag:'Build it for real', what:'Executes the plan: calls the provider\'s cloud APIs in dependency order, creates/updates/deletes resources, then writes every resulting ID and attribute into the state file.', why:'Run it when — and only when — you have read a plan you are happy with. This is the only everyday command that changes real infrastructure (besides destroy).', term:'<span class="dim">$ terraform apply</span>\nPlan: 3 to add, 0 to change, 0 to destroy.\n<span class="warn">Do you want to perform these actions?</span>\n  Enter a value: <span class="ok">yes</span>\n\naws_vpc.main: Creating...\naws_vpc.main: Creation complete after 3s [id=vpc-0a1b2c...]\n<span class="ok">Apply complete! Resources: 3 added, 0 changed, 0 destroyed.</span>\nOutputs: vpc_id = "vpc-0a1b2c..."', example:'After reviewing the plan in step 4 of the visual, you apply — Terraform creates the VPC first (others depend on it), then the subnet and bucket.', errors:[['Apply fails halfway','One resource errored (e.g. an S3 bucket name already taken globally). Fix: fix the code and apply again — state already records what succeeded, so Terraform resumes where it stopped.'],['Name already exists','Some names must be globally unique. Fix: choose a unique name, often with a suffix or random_id.'],['You typed yes to the wrong plan','Prevention: always read the plan summary line, and use -out saved plans for anything important.']], safe:'Never use -auto-approve outside throwaway test folders. In teams, apply only from reviewed, saved plan files.'},
+ {name:'terraform destroy', tag:'Remove everything, safely', what:'Reads the state file, works out everything Terraform manages, and deletes it in safe reverse-dependency order, updating state as it goes until nothing remains.', why:'Run it to clean up test and learning projects so they stop costing money, and to retire infrastructure Terraform owns — never delete Terraform-managed things by hand in the console.', term:'<span class="dim">$ terraform plan -destroy   # preview first, always</span>\n<span class="dim">$ terraform destroy</span>\nPlan: 0 to add, 0 to change, 3 to destroy.\n  Enter a value: <span class="warn">yes</span>\n\naws_s3_bucket.data: Destroying...\naws_vpc.main: Destruction complete after 2s\n<span class="ok">Destroy complete! Resources: 3 destroyed.</span>', example:'Your evening practice project is done. plan -destroy shows exactly the 3 test resources; destroy removes them and the cloud bill stops.', errors:[['DependencyViolation on delete','Something outside Terraform is using the resource (e.g. an instance still in a subnet). Fix: remove that dependency first, then destroy again.'],['State file deleted by hand','Terraform now thinks nothing exists and cannot clean up. Fix: re-import resources (terraform import) — or delete manually and start fresh. Prevention: never touch the state file.'],['Destroying the wrong workspace','You are in prod, not dev. Fix/prevention: check terraform workspace show before destroying, every time.']], safe:'Always terraform plan -destroy first and read it. Double-check the workspace and account. Destroy is permanent.'}
+];
+var cmdGrid=document.getElementById('cmdGrid'), cmdDetail=document.getElementById('cmdDetail'), activeCmd=2;
+COMMANDS.forEach(function(c,i){
+  var b=document.createElement('button'); b.type='button'; b.className='cmd-card'; b.id='cmd-'+i;
+  b.innerHTML='<span class="cnum">Command '+(i+1)+' of 5</span><div class="cname">'+c.name+'</div><p>'+c.tag+'</p>';
+  b.addEventListener('click',function(){ activeCmd=i; renderCmd(); });
+  cmdGrid.appendChild(b);
+});
+function renderCmd(){
+  COMMANDS.forEach(function(c,i){ document.getElementById('cmd-'+i).classList.toggle('active', i===activeCmd); });
+  var c=COMMANDS[activeCmd];
+  var errs=c.errors.map(function(e){ return '<li><strong style="color:var(--text)">'+e[0]+'</strong> — '+e[1]+'</li>'; }).join('');
+  cmdDetail.innerHTML='<h3><code>'+c.name+'</code> — '+c.tag+'</h3>'
+   +'<div class="detail-grid">'
+   +'<div><h4>What it does</h4><p>'+c.what+'</p><h4 style="margin-top:14px">Why &amp; when to use it</h4><p>'+c.why+'</p><h4 style="margin-top:14px">Practical example</h4><p>'+c.example+'</p></div>'
+   +'<div><h4>Expected terminal output</h4><div class="term">'+c.term+'</div></div>'
+   +'<div><h4>Common errors &amp; fixes</h4><ul>'+errs+'</ul></div>'
+   +'<div><h4>Safe practice</h4><p>'+c.safe+'</p></div>'
+   +'</div>';
+}
+renderCmd();
+
+/* ===== Interview Q&A ===== */
+var QA=[
+ ['What is Infrastructure as Code (IaC)?','Writing the infrastructure you want — networks, storage, servers — as code files instead of clicking in a console. The code can be reviewed, versioned in Git, reused, and rebuilt identically anywhere. Terraform is the most widely used IaC tool.'],
+ ['What is the difference between terraform init, plan and apply?','<code>init</code> prepares the project (downloads providers/modules). <code>plan</code> previews what would change, changing nothing. <code>apply</code> executes the plan against the real cloud after you confirm. Order matters: init → validate → plan → apply.'],
+ ['What is the Terraform state file, and why is it important?','<code>terraform.tfstate</code> is Terraform\'s record of everything it manages: resource addresses mapped to real cloud IDs and attributes. Without it, Terraform cannot know what exists, what changed, or what to destroy — which is why you never edit or delete it by hand.'],
+ ['What does terraform destroy do?','It deletes every resource recorded in the state file, in safe reverse-dependency order, updating state as it goes. Safe habit: run <code>terraform plan -destroy</code> first and check the workspace before confirming.'],
+ ['What is a provider in Terraform?','A plugin that teaches Terraform how to talk to one platform — AWS, Azure, Google Cloud, Kubernetes and hundreds more. You declare it in code (<code>provider "aws"</code>) and <code>terraform init</code> downloads it.'],
+ ['What is the difference between a variable and an output?','A <code>variable</code> is an input — a value fed INTO your configuration (region, name, size) so code stays reusable. An <code>output</code> is a result handed back AFTER apply (IDs, addresses) for you or other configurations to use.'],
+ ['What is a module?','A reusable package of Terraform code — a folder of .tf files treated as one building block. You call it with inputs, it creates a whole related setup, and you can reuse it across projects and environments.'],
+ ['What happens if you delete the state file?','Terraform forgets everything it built. The real resources still exist in the cloud, but Terraform thinks nothing exists: plan wants to create duplicates, and destroy can no longer clean up. Recovery means <code>terraform import</code>-ing each resource back — slow and painful.'],
+ ['How does Terraform know what to change on a re-apply?','It refreshes state from the real cloud, then compares three things: your code (desired), the state (last known), and reality. The difference — the drift or your edit — becomes the plan, so only what differs is changed.'],
+ ['What is the lock file (.terraform.lock.hcl) for?','It pins the exact provider versions a project was initialised with, so every teammate and CI run uses identical versions. Commit it to Git; update it deliberately with <code>terraform init -upgrade</code>.']
+];
+var qaEl=document.getElementById('qa');
+QA.forEach(function(q,i){
+  var d=document.createElement('details');
+  d.innerHTML='<summary>Q'+(i+1)+'. '+q[0]+'</summary><p>'+q[1]+'</p>';
+  qaEl.appendChild(d);
+});
+</script>
+</body>
+</html>
